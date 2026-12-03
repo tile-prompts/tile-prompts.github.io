@@ -16,7 +16,9 @@ Tile-Prompts is a static site that builds prompts by drawing tiles from content 
 - Right-click a tile to reroll it
 - Character buttons: reroll, add tile, clear tiles, delete character
 - Meta buttons: reroll, add tile (Place/Task/Situation), clear tiles, reset
-- Use the Sets tab to enable/disable content packs
+- Use the Filters sidebar to choose power tiers and enable or disable content packs
+- Discard All Tiles removes placed tiles without refilling the draw pools
+- Reset Draw Pools refills the pools using the current filters without removing placed tiles
 
 ## Adding content
 

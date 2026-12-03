@@ -1,5 +1,3 @@
-<!--Todo: Remove Include Place, and Include Task buttons, they should always be an option-->
-<!--Todo: -->
 <!doctype html>
 <html lang="en">
 <head>
@@ -13,40 +11,11 @@
 <main class="page">
   <div class="content">
     <div id="setup">
-      <section class="panel left" aria-label="Left Panel">
-        <div class="panel-tabs" role="tablist" aria-label="Menu mode">
-          <button class="panel-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="menu-setup"
-                  id="tab-setup" data-tab="setup">
-            Setup
-          </button>
-          <button class="panel-tab" type="button" role="tab" aria-selected="false" aria-controls="menu-sets"
-                  id="tab-sets" data-tab="sets">
-            Sets
-          </button>
-        </div>
+      <section class="panel left" aria-labelledby="filters-title">
+        <h2 class="filters-title" id="filters-title">Filters</h2>
 
         <div class="panel-body">
-          <nav class="menu is-active" id="menu-setup" role="tablist" aria-labelledby="tab-setup">
-            <ul class="menu-list">
-              <li>
-                <button type="button" class="menu-item" id="btn-clear-tiles">Clear All Tiles</button>
-              </li>
-              <li>
-                <label class="menu-item checkbox">
-                  <input id="toggle-place" type="checkbox" checked/>
-                  <span class="box" aria-hidden="true"></span>
-                  <span class="label-text">Include Place</span>
-                </label>
-              </li>
-              <li>
-                <label class="menu-item checkbox">
-                  <input id="toggle-task" type="checkbox" checked/>
-                  <span class="box" aria-hidden="true"></span>
-                  <span class="label-text">Include Task</span>
-                </label>
-              </li>
-            </ul>
-            <hr>
+          <div class="filters-menu">
             <ul class="menu-list">
               <li>
                 <label class="menu-item checkbox">
@@ -70,9 +39,7 @@
                 </label>
               </li>
             </ul>
-          </nav>
-
-          <nav class="menu" id="menu-sets" role="tablist" aria-labelledby="tab-sets" hidden>
+            <hr>
             <ul class="menu-list" id="sets-role">
               <li><div class="menu-item disabled">Role Sets</div></li>
             </ul>
@@ -92,7 +59,7 @@
             <ul class="menu-list" id="sets-task">
               <li><div class="menu-item disabled">Task Sets</div></li>
             </ul>
-          </nav>
+          </div>
         </div>
 
         <div class="panel-bottom" aria-label="Advanced Setup">
@@ -106,6 +73,10 @@
     </div>
 
     <div id="prompt">
+      <div class="prompt-actions" role="group" aria-label="Prompt actions">
+        <button type="button" class="menu-item" id="btn-discard-tiles">Discard All Tiles</button>
+        <button type="button" class="menu-item" id="btn-reset-pools" disabled>Reset Draw Pools</button>
+      </div>
       <div id="characters">
         <section class="panel char" aria-label="Character Panel 1">
           <div class="char-tab">

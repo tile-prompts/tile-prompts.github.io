@@ -1,6 +1,3 @@
-const menuTabs = Array.from(document.querySelectorAll(".panel-tab"));
-const menus = Array.from(document.querySelectorAll(".menu"));
-
 const roles = new Map();
 let activeRoleSets = ["standard", "bonus"];
 let activeRoles = [];
@@ -27,13 +24,10 @@ let activeTasks = [];
 let taskDrawPile = [];
 
 let activePowerTiers = "<-=+>";
-let allowPlace = true;
-let allowTask = true;
 
 const charactersRoot = document.querySelector("#characters");
-const clearTilesBtn = document.querySelector("#btn-clear-tiles");
-const togglePlaceEl = document.querySelector("#toggle-place");
-const toggleTaskEl = document.querySelector("#toggle-task");
+const discardTilesBtn = document.querySelector("#btn-discard-tiles");
+const resetPoolsBtn = document.querySelector("#btn-reset-pools");
 
 const setsRoleList = document.querySelector("#sets-role");
 const setsTraitList = document.querySelector("#sets-trait");
@@ -51,24 +45,6 @@ function shuffle(arr) {
     [arr[i], arr[j]] = [arr[j], arr[i]];
   }
 }
-
-function setActive(tabName) {
-  menuTabs.forEach(t => {
-    const active = t.dataset.tab === tabName;
-    t.classList.toggle("is-active", active);
-    t.setAttribute("aria-selected", active ? "true" : "false");
-  });
-
-  menus.forEach(m => {
-    const active = m.id === "menu-" + tabName;
-    m.classList.toggle("is-active", active);
-    m.hidden = !active;
-  });
-}
-
-menuTabs.forEach(t => {
-  t.addEventListener("click", () => setActive(t.dataset.tab));
-});
 
 function enableSmoothHorizontalScroll(element) {
   let targetScroll = element.scrollLeft;
@@ -364,6 +340,15 @@ function buildCharTab(nameText) {
   return tab;
 }
 
+function nextCharacterNumber() {
+  const names = new Set(Array.from(charactersRoot.querySelectorAll(".panel.char .char-name"), name =>
+    (name.querySelector("input")?.value ?? name.textContent).trim()
+  ));
+  let number = 1;
+  while (names.has(`Character ${number}`)) number++;
+  return number;
+}
+
 function buildCharacterPanel(index) {
   const newCharacterPanel = document.createElement("section");
   newCharacterPanel.className = "panel char";
@@ -446,15 +431,15 @@ function openCharAddDropdown(panel, btn) {
 
 function commitCharNameEdit(nameEl, inputEl) {
   const value = (inputEl.value || "").trim();
+  nameEl.dataset.editing = "";
   inputEl.remove();
   nameEl.textContent = value || "Character";
-  nameEl.dataset.editing = "";
 }
 
 function cancelCharNameEdit(nameEl, inputEl, previousValue) {
+  nameEl.dataset.editing = "";
   inputEl.remove();
   nameEl.textContent = previousValue || "Character";
-  nameEl.dataset.editing = "";
 }
 
 document.addEventListener("click", (e) => {
@@ -471,17 +456,16 @@ document.addEventListener("keydown", (e) => {
 charactersRoot.addEventListener("click", (e) => {
   const addPanel = e.target.closest(".panel.add");
   if (addPanel) {
+    if (addPanel.classList.contains("is-activating")) return;
     closeAllDropdowns();
     addPanel.classList.add("is-activating");
-
-    const index = charactersRoot.querySelectorAll(".panel.char").length + 1;
-    const newCharacterPanel = buildCharacterPanel(index);
 
     const newAddPanel = document.createElement("section");
     newAddPanel.className = "panel add";
     newAddPanel.setAttribute("aria-label", "Add Character Panel");
 
     setTimeout(() => {
+      const newCharacterPanel = buildCharacterPanel(nextCharacterNumber());
       charactersRoot.replaceChild(newCharacterPanel, addPanel);
       charactersRoot.appendChild(newAddPanel);
       setActiveCharacterPanel(newCharacterPanel);
@@ -577,7 +561,7 @@ charactersRoot.addEventListener("click", (e) => {
   });
 
   input.addEventListener("blur", () => {
-    if (!input.isConnected) return;
+    if (!input.isConnected || nameEl.dataset.editing !== "true") return;
     commitCharNameEdit(nameEl, input);
   });
 });
@@ -634,7 +618,6 @@ function addSituationTileToMeta() {
 }
 
 function addPlaceTileToMeta() {
-  if (!allowPlace) return;
   const phrase = takeFromPile(activePlaces, placeDrawPile);
   if (!phrase) return;
   const existing = metaHolder.querySelector(".tile.place");
@@ -651,7 +634,6 @@ function addPlaceTileToMeta() {
 }
 
 function addTaskTileToMeta() {
-  if (!allowTask) return;
   const phrase = takeFromPile(activeTasks, taskDrawPile);
   if (!phrase) return;
   const existing = metaHolder.querySelector(".tile.task");
@@ -679,8 +661,8 @@ function resetMeta() {
 }
 
 function rerollMeta() {
-  const placeCount = allowPlace ? countTiles(metaHolder, "place") : 0;
-  const taskCount = allowTask ? countTiles(metaHolder, "task") : 0;
+  const placeCount = countTiles(metaHolder, "place");
+  const taskCount = countTiles(metaHolder, "task");
   const situationCount = countTiles(metaHolder, "situation");
 
   const hasTiles = placeCount + taskCount + situationCount > 0;
@@ -711,8 +693,8 @@ function updateMetaUI() {
   const rerollBtn = metaPanel.querySelector(".meta-reroll");
   const dropdown = metaPanel.querySelector(".char-dropdown");
 
-  const placeCount = allowPlace ? countTiles(metaHolder, "place") : 0;
-  const taskCount = allowTask ? countTiles(metaHolder, "task") : 0;
+  const placeCount = countTiles(metaHolder, "place");
+  const taskCount = countTiles(metaHolder, "task");
   const situationCount = countTiles(metaHolder, "situation");
 
   const hasTiles = placeCount + taskCount + situationCount > 0;
@@ -729,8 +711,8 @@ function updateMetaUI() {
     const taskOption = dropdown.querySelector('[data-option="task"]');
     const situationOption = dropdown.querySelector('[data-option="situation"]');
 
-    if (placeOption) placeOption.disabled = !allowPlace || placeDrawPile.length === 0;
-    if (taskOption) taskOption.disabled = !allowTask || taskDrawPile.length === 0;
+    if (placeOption) placeOption.disabled = placeDrawPile.length === 0;
+    if (taskOption) taskOption.disabled = taskDrawPile.length === 0;
     if (situationOption) situationOption.disabled = situationDrawPile.length === 0;
   }
 }
@@ -749,14 +731,14 @@ function openMetaAddDropdown(btn) {
   placeOption.className = "char-dropdown-item";
   placeOption.textContent = "+ Place";
   placeOption.dataset.option = "place";
-  placeOption.disabled = !allowPlace || placeDrawPile.length === 0;
+  placeOption.disabled = placeDrawPile.length === 0;
 
   const taskOption = document.createElement("button");
   taskOption.type = "button";
   taskOption.className = "char-dropdown-item";
   taskOption.textContent = "+ Task";
   taskOption.dataset.option = "task";
-  taskOption.disabled = !allowTask || taskDrawPile.length === 0;
+  taskOption.disabled = taskDrawPile.length === 0;
 
   const situationOption = document.createElement("button");
   situationOption.type = "button";
@@ -823,19 +805,23 @@ document.querySelector("#meta").addEventListener("click", (e) => {
   }
 });
 
-function clearMetaRefill() {
-  Array.from(metaHolder.querySelectorAll(".tile")).forEach(t => t.remove());
-}
-
-function clearAllTilesAndRefill() {
-  closeAllDropdowns();
-  const panels = charactersRoot.querySelectorAll(".panel.char");
-  panels.forEach(panel => clearCharacterTilesRefill(panel));
-  clearMetaRefill();
-  rebuildAllPools();
+function refreshTileControls() {
   updateRerollButtons();
   updateAllCharAddDropdownButtons();
   updateMetaUI();
+}
+
+function discardAllTiles() {
+  closeAllDropdowns();
+  charactersRoot.querySelectorAll(".panel.char .tile").forEach(tile => tile.remove());
+  clearMetaDiscard();
+  refreshTileControls();
+}
+
+function resetDrawPools() {
+  closeAllDropdowns();
+  rebuildAllPools();
+  refreshTileControls();
 }
 
 function buildSetCheckbox(listEl, setName, activeSetNames, onChange) {
@@ -946,23 +932,8 @@ powerTierUpdaters.forEach(updater => {
   });
 });
 
-togglePlaceEl.addEventListener("change", (e) => {
-  allowPlace = e.target.checked;
-  if (!allowPlace) discardTiles(metaHolder, "place");
-  closeAllDropdowns();
-  updateMetaUI();
-});
-
-toggleTaskEl.addEventListener("change", (e) => {
-  allowTask = e.target.checked;
-  if (!allowTask) discardTiles(metaHolder, "task");
-  closeAllDropdowns();
-  updateMetaUI();
-});
-
-clearTilesBtn.addEventListener("click", () => {
-  clearAllTilesAndRefill();
-});
+discardTilesBtn.addEventListener("click", discardAllTiles);
+resetPoolsBtn.addEventListener("click", resetDrawPools);
 
 (async () => {
   await loadSetsInto(roles, "roles");
@@ -971,15 +942,10 @@ clearTilesBtn.addEventListener("click", () => {
   await loadSetsInto(places, "places");
   await loadSetsInto(tasks, "tasks");
 
-  allowPlace = togglePlaceEl.checked;
-  allowTask = toggleTaskEl.checked;
-
   rebuildAllPools();
   buildSetsMenus();
-
-  updateRerollButtons();
-  updateAllCharAddDropdownButtons();
-  updateMetaUI();
+  refreshTileControls();
+  resetPoolsBtn.disabled = false;
 })();
 
 document.addEventListener("keydown", (event) => {
@@ -1011,4 +977,3 @@ document.addEventListener("keydown", (event) => {
   }
 });
 
-setActive("setup");
